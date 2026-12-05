@@ -43,13 +43,13 @@ class TheOnlyVpnService : VpnService() {
 
     private fun startVpnTunnel(configUri: String) {
         if (configUri.isBlank()) {
-            stateListener?.invoke("disconnected", "Config URI ទទេ មិនអាចភ្ជាប់បានទេ")
+            stateListener?.invoke("disconnected", "Empty config URI")
             return
         }
 
-        stateListener?.invoke("connecting", "កំពុងបើក VpnService Tunnel...")
+        stateListener?.invoke("connecting", "Starting VpnService tunnel...")
         createNotificationChannel()
-        startForeground(NOTIF_ID, buildNotification("កំពុងភ្ជាប់ VPN..."))
+        startForeground(NOTIF_ID, buildNotification("Connecting VPN..."))
 
         try {
             if (vpnInterface == null) {
@@ -67,16 +67,16 @@ class TheOnlyVpnService : VpnService() {
 
             if (vpnInterface != null) {
                 isRunning = true
-                updateNotification("បានភ្ជាប់ (TheOnlyVIP Protected)")
-                stateListener?.invoke("connected", "បានភ្ជាប់ VpnService ជោគជ័យ")
+                updateNotification("Connected (TheOnlyVIP Protected)")
+                stateListener?.invoke("connected", "VpnService connected")
             } else {
                 isRunning = false
-                stateListener?.invoke("disconnected", "មិនអាចបង្កើត TUN interface បានទេ")
+                stateListener?.invoke("disconnected", "Unable to establish TUN interface")
                 stopSelf()
             }
         } catch (e: Exception) {
             isRunning = false
-            stateListener?.invoke("disconnected", "បរាជ័យក្នុងការបើក VPN: ${e.message}")
+            stateListener?.invoke("disconnected", "VPN start failed: ${e.message}")
             stopSelf()
         }
     }
@@ -88,8 +88,13 @@ class TheOnlyVpnService : VpnService() {
         } catch (_: Exception) {
         }
         isRunning = false
-        stateListener?.invoke("disconnected", "បានផ្តាច់ VpnService")
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        stateListener?.invoke("disconnected", "VpnService disconnected")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
         stopSelf()
     }
 
