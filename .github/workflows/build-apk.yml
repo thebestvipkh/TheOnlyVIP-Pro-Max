@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Real VPN APK with Libbox
 
 on:
   push:
@@ -24,6 +24,29 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Go 1.22
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22.5'
+
+      - name: Install Android NDK & CMake
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.3.11579264"
+
+      - name: Build libbox.aar from sing-box
+        env:
+          ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/26.3.11579264
+        run: |
+          mkdir -p app/libs
+          go install -v github.com/sagernet/gomobile/cmd/gomobile@v0.1.5
+          go install -v github.com/sagernet/gomobile/cmd/gobind@v0.1.5
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          gomobile init
+          git clone --depth 1 --branch v1.10.1 https://github.com/SagerNet/sing-box.git /tmp/sing-box
+          cd /tmp/sing-box/experimental/libbox
+          gomobile bind -v -androidapi 24 -target="android/arm64,android/arm" -tags="with_gvisor,with_quic,with_wireguard,with_utls,with_clash_api" -o "$GITHUB_WORKSPACE/app/libs/libbox.aar" .
+
       - name: Build Debug APK
         run: |
           chmod +x ./gradlew 2>/dev/null || true
@@ -36,6 +59,6 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TheOnlyVIP-Pro-Max-APK
+          name: TheOnlyVIP-Pro-Max-RealVPN-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
