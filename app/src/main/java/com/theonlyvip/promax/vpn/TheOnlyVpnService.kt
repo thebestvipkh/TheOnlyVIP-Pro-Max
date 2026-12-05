@@ -78,10 +78,13 @@ class TheOnlyVpnService : VpnService() {
                 vpnInterface = builder.establish()
             }
 
-            if (vpnInterface != null) {
+            val pfd = vpnInterface
+            if (pfd != null) {
+                // ប្រសិនបើអ្នកដាក់ libbox.aar ក្នុង app/libs/ ហើយភ្ជាប់ sing-box core
+                // នោះ pfd.fd នឹងត្រូវបានបញ្ជូនទៅឱ្យ sing-box boxService ដើម្បីបញ្ជូន traffic ពិត
                 isRunning = true
                 updateNotification("Connected (TheOnlyVIP Protected)")
-                stateListener?.invoke("connected", "VpnService connected")
+                stateListener?.invoke("connected", "TUN ready for URI: ${configUri.take(28)}...")
             } else {
                 isRunning = false
                 stateListener?.invoke("disconnected", "Unable to establish TUN interface")
