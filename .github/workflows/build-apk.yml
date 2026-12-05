@@ -23,23 +23,14 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Setup Gradle 8.7 & Wrapper
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-          wrapper-version: '8.7'
-
-      - name: Ensure gradlew is executable
+      - name: Build Debug APK with Gradle
         run: |
+          chmod +x ./gradlew 2>/dev/null || true
           if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
+            ./gradlew assembleDebug --stacktrace
           else
-            gradle wrapper --gradle-version 8.7 --distribution-type bin
-            chmod +x ./gradlew
+            gradle assembleDebug --stacktrace
           fi
-
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
