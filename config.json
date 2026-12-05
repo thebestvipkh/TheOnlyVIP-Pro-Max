@@ -1,0 +1,134 @@
+{
+"telegramBot": "@TheOnlyVIP_Bot",
+"adminTelegram": "@theonlyvippro",
+"telegramChannel": "@thebestvip_2026_2030",
+"freeServers": [
+{
+"id": "free-kh-01",
+"name": "កម្ពុជា • ភ្នំពេញ Free",
+"nameEn": "Cambodia • Phnom Penh Free",
+"subtitle": "Xray V2Ray (Vless WS) • ប្រើសេរី Ping ទាប",
+"subtitleEn": "Xray V2Ray (Vless WS) • Free Low Ping",
+"carrierLabel": "មិត្តហ្វូន ឥតគិតថ្លៃ",
+"carrierLabelEn": "Metfone Free",
+"shortProto": "Xray V2Ray",
+"protocol": "Xray V2Ray",
+"ssUri": "vless://free-kh-uuid@free-kh.theonlyvip.net:443?type=ws&path=/free-kh#KH_FREE_V2RAY",
+"flagKey": "kh",
+"ping": 15
+},
+{
+"id": "free-sg-01",
+"name": "សិង្ហបុរី • Free Node",
+"nameEn": "Singapore • Free Node",
+"subtitle": "Xray V2Ray (Vmess WS) • ប្រើសេរី ល្បឿនលឿន",
+"subtitleEn": "Xray V2Ray (Vmess WS) • Free High Speed",
+"carrierLabel": "ស្មាត សេវាកម្ម",
+"carrierLabelEn": "Smart Service",
+"shortProto": "Xray V2Ray",
+"protocol": "Xray V2Ray",
+"ssUri": "vmess://free-sg-base64@free-sg.theonlyvip.net:443",
+"flagKey": "sg",
+"ping": 26
+},
+{
+"id": "free-vn-01",
+"name": "វៀតណាម • ហូជីមិញ Free",
+"nameEn": "Vietnam • Ho Chi Minh Free",
+"subtitle": "OpenVPN SSH Tunnel • ប្រើសេរី",
+"subtitleEn": "OpenVPN SSH Tunnel • Free Access",
+"carrierLabel": "សែលកាត ឥតគិតថ្លៃ",
+"carrierLabelEn": "Cellcard Free",
+"shortProto": "OpenVPN SSH",
+"protocol": "OpenVPN SSH",
+"ssUri": "openvpn+ssh://free-user@free-vn.theonlyvip.net:2222?proto=ovpn-ssh#VN_FREE_SSH",
+"flagKey": "vn",
+"ping": 22
+},
+{
+"id": "free-sg-sshws-01",
+"name": "សិង្ហបុរី • SSH WS Free",
+"nameEn": "Singapore • SSH WS Free",
+"subtitle": "SSH WebSocket + CDN • ប្រើសេរី",
+"subtitleEn": "SSH WebSocket + CDN • Free Access",
+"carrierLabel": "មិត្តហ្វូន ឥតគិតថ្លៃ • ស្មាត សេវាកម្ម",
+"carrierLabelEn": "Metfone Free • Smart Service",
+"shortProto": "SSH WS",
+"protocol": "SSH WS",
+"ssUri": "ssh+ws://free-sshws@free-sg-ws.theonlyvip.net:80?path=/ssh-ws#SG_FREE_SSHWS",
+"flagKey": "sg",
+"ping": 30
+}
+],
+"vipServers": [
+{
+"id": "vip-kh-01",
+"name": "កម្ពុជា • ភ្នំពេញ VIP",
+"nameEn": "Cambodia • Phnom Penh VIP",
+"subtitle": "Xray V2Ray (Vless WS + TLS) • Ping ទាបបំផុត",
+"subtitleEn": "Xray V2Ray (Vless WS + TLS) • Ultra Low Ping",
+"carrierLabel": "មិត្តហ្វូន ឥតគិតថ្លៃ • ស្មាត • សែលកាត",
+"carrierLabelEn": "Metfone • Smart • Cellcard",
+"shortProto": "Xray V2Ray",
+"protocol": "Xray V2Ray",
+"ssUri": "vless://vip-kh-uuid@kh-vless.theonlyvip.net:443?type=ws&path=/vless-ws#KH_XRAY_V2RAY",
+"flagKey": "kh",
+"ping": 11
+},
+{
+"id": "vip-sg-01",
+"name": "សិង្ហបុរី • Direct VIP",
+"nameEn": "Singapore • Direct VIP",
+"subtitle": "Xray V2Ray (Vmess WS + AEAD) • លេងហ្គេម & 4K",
+"subtitleEn": "Xray V2Ray (Vmess WS + AEAD) • Gaming & 4K",
+"carrierLabel": "មិត្តហ្វូន ឥតគិតថ្លៃ • ស្មាត • សែលកាត",
+"carrierLabelEn": "Metfone • Smart • Cellcard",
+"shortProto": "Xray V2Ray",
+"protocol": "Xray V2Ray",
+"ssUri": "vmess://eyJhZGQiOiJzZy12bWVzcy50aGVvbmx5dmlwLm5ldCIsInBvcnQiOjQ0MywibmV0Ijoid3MiLCJwYXRoIjoiL3ZtZXNzLXdzIn0=",
+"flagKey": "sg",
+"ping": 20
+},
+{
+"id": "vip-vn-01",
+"name": "វៀតណាម • ហូជីមិញ VIP",
+"nameEn": "Vietnam • Ho Chi Minh VIP",
+"subtitle": "OpenVPN SSH Tunnel • ល្បឿនលឿនពិសេស",
+"subtitleEn": "OpenVPN SSH Tunnel • Turbo Speed",
+"carrierLabel": "មិត្តហ្វូន ឥតគិតថ្លៃ • ស្មាត • សែលកាត",
+"carrierLabelEn": "Metfone • Smart • Cellcard",
+"shortProto": "OpenVPN SSH",
+"protocol": "OpenVPN SSH",
+"ssUri": "openvpn+ssh://vip-user@vn-ssh.theonlyvip.net:2222?proto=ovpn-ssh#VN_OPENVPN_SSH",
+"flagKey": "vn",
+"ping": 18
+},
+{
+"id": "vip-hk-01",
+"name": "ហុងកុង • CN2 VIP",
+"nameEn": "Hong Kong • CN2 VIP",
+"subtitle": "Xray V2Ray CDN • ផ្លូវតភ្ជាប់រហ័ស",
+"subtitleEn": "Xray V2Ray CDN • Fast Routing",
+"carrierLabel": "មិត្តហ្វូន ឥតគិតថ្លៃ • ស្មាត • សែលកាត",
+"carrierLabelEn": "Metfone • Smart • Cellcard",
+"shortProto": "Xray V2Ray",
+"protocol": "Xray V2Ray",
+"ssUri": "vless://vip-hk-uuid@hk-vless.theonlyvip.net:443?type=ws&path=/hk-ws#HK_XRAY_V2RAY",
+"flagKey": "hk",
+"ping": 33
+}
+],
+"vipCodes": [
+{
+"id": "MEM-GH-888",
+"name": "VIP Member",
+"contact": "@VIP_KH",
+"code": "V-VIP888",
+"maxDevices": 2,
+"usedDevices": [],
+"planName": "100GB • 30 ថ្ងៃ",
+"expiresAt": "2027-12-31",
+"status": "active"
+}
+]
+}
