@@ -10,11 +10,6 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.core.app.NotificationCompat
 import com.theonlyvip.promax.MainActivity
-import io.nekohasekai.libbox.BoxService
-import io.nekohasekai.libbox.Libbox
-import io.nekohasekai.libbox.PlatformInterface
-import io.nekohasekai.libbox.SetupOptions
-import io.nekohasekai.libbox.TunOptions
 import java.lang.reflect.Proxy
 
 class TheOnlyVpnService : VpnService() {
@@ -33,7 +28,7 @@ class TheOnlyVpnService : VpnService() {
     }
 
     private var vpnInterface: ParcelFileDescriptor? = null
-    private var boxService: BoxService? = null
+    private var activeServiceInstance: Any? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         try {
@@ -54,17 +49,22 @@ class TheOnlyVpnService : VpnService() {
         return START_NOT_STICKY
     }
 
-    private fun createPlatformProxy(): PlatformInterface {
-        val clazz = PlatformInterface::class.java
-        return Proxy.newProxyInstance(clazz.classLoader, arrayOf(clazz)) { _, method, args ->
+    private fun createPlatformProxy(): Any {
+        val platformClass = Class.forName("io.nekohasekai.libbox.PlatformInterface")
+        return Proxy.newProxyInstance(platformClass.classLoader, arrayOf(platformClass)) { _, method, args ->
             when (method.name) {
                 "openTun" -> {
-                    val options = args?.firstOrNull() as? TunOptions
+                    val options = args?.firstOrNull()
                     openAndroidTun(options)
                 }
                 "autoDetectInterfaceControl" -> {
                     val fd = (args?.firstOrNull() as? Number)?.toInt() ?: -1
-                    if (fd >= 0) protect(fd)
+                    if (fd >= 0) {
+                        try {
+                            protect(fd)
+                        } catch (_: Exception) {
+                        }
+                    }
                     Unit
                 }
                 "usePlatformAutoDetectInterfaceControl" -> true
@@ -84,29 +84,46 @@ class TheOnlyVpnService : VpnService() {
                     }
                 }
             }
-        } as PlatformInterface
+        }
     }
 
-    private fun openAndroidTun(options: TunOptions?): Int {
-        val mtuVal = try {
-            options?.mtu ?: 1400
-        } catch (_: Exception) {
-            1400
+    private fun openAndroidTun(options: Any?): Int {
+        var mtuVal = 1400
+        if (options != null) {
+            try {
+                val mtuMethod = options.javaClass.getMethod("getMtu")
+                val m = (mtuMethod.invoke(options) as? Number)?.toInt() ?: 1400
+                if (m > 0) mtuVal = m
+            } catch (_: Exception) {
+            }
         }
 
         val builder = Builder()
             .setSession("TheOnlyVIP Pro Max")
-            .setMtu(if (mtuVal > 0) mtuVal else 1400)
+            .setMtu(mtuVal)
 
         var addedAddress = false
-        try {
-            val inet4 = options?.inet4Address
-            while (inet4 != null && inet4.hasNext()) {
-                val prefix = inet4.next()
-                builder.addAddress(prefix.address(), prefix.prefix())
-                addedAddress = true
+        if (options != null) {
+            try {
+                val getInet4 = options.javaClass.getMethod("getInet4Address")
+                val iter = getInet4.invoke(options)
+                if (iter != null) {
+                    val hasNextMethod = iter.javaClass.getMethod("hasNext")
+                    val nextMethod = iter.javaClass.getMethod("next")
+                    while (hasNextMethod.invoke(iter) == true) {
+                        val prefix = nextMethod.invoke(iter)
+                        if (prefix != null) {
+                            val addr = prefix.javaClass.getMethod("address").invoke(prefix)?.toString()
+                            val pfx = (prefix.javaClass.getMethod("prefix").invoke(prefix) as? Number)?.toInt()
+                            if (!addr.isNullOrBlank() && pfx != null) {
+                                builder.addAddress(addr, pfx)
+                                addedAddress = true
+                            }
+                        }
+                    }
+                }
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
         }
 
         if (!addedAddress) {
@@ -146,38 +163,50 @@ class TheOnlyVpnService : VpnService() {
 
                 val baseDir = filesDir.absolutePath
                 val workDir = cacheDir.absolutePath
-                val opts = SetupOptions().apply {
-                    basePath = baseDir
-                    workingPath = workDir
-                    tempPath = workDir
-                }
-                Libbox.setup(opts)
+
+                val setupOptsClass = Class.forName("io.nekohasekai.libbox.SetupOptions")
+                val setupOpts = setupOptsClass.getDeclaredConstructor().newInstance()
+                setupOptsClass.getMethod("setBasePath", String::class.java).invoke(setupOpts, baseDir)
+                setupOptsClass.getMethod("setWorkingPath", String::class.java).invoke(setupOpts, workDir)
+                setupOptsClass.getMethod("setTempPath", String::class.java).invoke(setupOpts, workDir)
+
+                val libboxClass = Class.forName("io.nekohasekai.libbox.Libbox")
+                libboxClass.getMethod("setup", setupOptsClass).invoke(null, setupOpts)
 
                 val jsonConfig = SingBoxConfigBuilder.buildConfigFromUri(configUri)
                 val platformProxy = createPlatformProxy()
-                val service = Libbox.newService(jsonConfig, platformProxy)
-                service.start()
-                boxService = service
+                val platformInterfaceClass = Class.forName("io.nekohasekai.libbox.PlatformInterface")
+
+                val service = libboxClass
+                    .getMethod("newService", String::class.java, platformInterfaceClass)
+                    .invoke(null, jsonConfig, platformProxy)
+
+                service.javaClass.getMethod("start").invoke(service)
+                activeServiceInstance = service
 
                 isRunning = true
                 updateNotification("Connected (TheOnlyVIP Protected)")
                 stateListener?.invoke("connected", "Connected with real sing-box core!")
             } catch (e: Exception) {
+                val realCause = e.cause?.message ?: e.message ?: "failed"
                 isRunning = false
                 stopBoxOnly()
                 closeTun()
-                stateListener?.invoke("disconnected", "VPN error: ${e.message ?: "failed"}")
+                stateListener?.invoke("disconnected", "VPN error: $realCause")
                 stopSelf()
             }
         }.start()
     }
 
     private fun stopBoxOnly() {
-        try {
-            boxService?.close()
-        } catch (_: Exception) {
+        val svc = activeServiceInstance
+        activeServiceInstance = null
+        if (svc != null) {
+            try {
+                svc.javaClass.getMethod("close").invoke(svc)
+            } catch (_: Exception) {
+            }
         }
-        boxService = null
     }
 
     private fun closeTun() {
