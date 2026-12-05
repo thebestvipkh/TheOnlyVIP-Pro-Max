@@ -649,10 +649,16 @@
             }
         } catch (e) {}
 
-        // URL សម្រាប់ Update Server / Config / VIP Codes ពីចម្ងាយ (Remote JSON Feed)
-        let remoteConfigFeedUrl = '';
+        // URL សម្រាប់ Update Server / Config / VIP Codes ពីចម្ងាយ (Default ទៅកាន់ vip.txt របស់អ្នក)
+        const DEFAULT_VIP_SUB_URL = 'https://raw.githubusercontent.com/thebestvipkh/appv2box-sup/refs/heads/main/vip.txt';
+        let remoteConfigFeedUrl = DEFAULT_VIP_SUB_URL;
         try {
-            remoteConfigFeedUrl = (localStorage.getItem('aegis_remote_feed_url') || '').trim();
+            const savedFeedUrl = (localStorage.getItem('aegis_remote_feed_url') || '').trim();
+            if (savedFeedUrl) {
+                remoteConfigFeedUrl = savedFeedUrl;
+            } else {
+                localStorage.setItem('aegis_remote_feed_url', DEFAULT_VIP_SUB_URL);
+            }
         } catch (e) {}
 
         let detectedPublicIp = '';
@@ -1014,9 +1020,33 @@
             if (handleEl) handleEl.textContent = cleanHandle;
         }
 
-        if (window.lucide) {
-            lucide.createIcons();
+        const fallbackSvgMap = {
+            'shield-check': '<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+            'power': '<svg viewBox="0 0 24 24" class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>',
+            'home': '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+            'server': '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>',
+            'gauge': '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>',
+            'history': '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>',
+            'sliders-horizontal': '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/></svg>'
+        };
+
+        function refreshIconsSafely() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (_) {}
+
+            document.querySelectorAll('i[data-lucide]').forEach(el => {
+                if (el.querySelector('svg')) return;
+                const name = el.getAttribute('data-lucide');
+                if (name && fallbackSvgMap[name]) {
+                    el.innerHTML = fallbackSvgMap[name];
+                }
+            });
         }
+
+        refreshIconsSafely();
 
         let systemLogs = [];
 
@@ -1093,7 +1123,7 @@
                 carrierLabelEn: 'Metfone Free',
                 shortProto: 'Xray V2Ray',
                 protocol: 'Xray V2Ray',
-                ssUri: 'vless://free-kh-uuid@free-kh.theonlyvip.net:443?type=ws&path=/free-kh#KH_FREE_V2RAY',
+                ssUri: '',
                 flagKey: 'kh',
                 ping: 15
             },
@@ -1107,7 +1137,7 @@
                 carrierLabelEn: 'Smart Service',
                 shortProto: 'Xray V2Ray',
                 protocol: 'Xray V2Ray',
-                ssUri: 'vmess://free-sg-base64@free-sg.theonlyvip.net:443',
+                ssUri: '',
                 flagKey: 'sg',
                 ping: 28
             },
@@ -1121,23 +1151,9 @@
                 carrierLabelEn: 'Cellcard Free',
                 shortProto: 'OpenVPN SSH',
                 protocol: 'OpenVPN SSH',
-                ssUri: 'openvpn+ssh://free-user@free-vn.theonlyvip.net:2222?proto=ovpn-ssh#VN_FREE_SSH',
+                ssUri: '',
                 flagKey: 'vn',
                 ping: 22
-            },
-            {
-                id: 'free-sg-sshws',
-                name: 'សិង្ហបុរី • SSH WS Free',
-                nameEn: 'Singapore • SSH WS Free',
-                subtitle: 'SSH WebSocket + CDN • ប្រើសេរី',
-                subtitleEn: 'SSH WebSocket + CDN • Free Access',
-                carrierLabel: 'មិត្តហ្វូន ឥតគិតថ្លៃ • ស្មាត សេវាកម្ម',
-                carrierLabelEn: 'Metfone Free • Smart Service',
-                shortProto: 'SSH WS',
-                protocol: 'SSH WS',
-                ssUri: 'ssh+ws://free-sshws@free-sg-ws.theonlyvip.net:80?path=/ssh-ws#SG_FREE_SSHWS',
-                flagKey: 'sg',
-                ping: 31
             }
         ];
 
@@ -1152,7 +1168,7 @@
                 carrierLabelEn: 'Metfone • Smart • Cellcard',
                 shortProto: 'Xray V2Ray',
                 protocol: 'Xray V2Ray',
-                ssUri: 'vless://theonlyvip-kh-uuid@kh-vless.theonlyvip.net:443?type=ws&path=/vless-ws#KH_XRAY_V2RAY',
+                ssUri: '',
                 flagKey: 'kh',
                 ping: 11
             },
@@ -1166,58 +1182,15 @@
                 carrierLabelEn: 'Metfone • Smart • Cellcard',
                 shortProto: 'Xray V2Ray',
                 protocol: 'Xray V2Ray',
-                ssUri: 'vmess://eyJhZGQiOiJzZy12bWVzcy50aGVvbmx5dmlwLm5ldCIsInBvcnQiOjQ0MywibmV0Ijoid3MiLCJwYXRoIjoiL3ZtZXNzLXdzIn0=',
+                ssUri: '',
                 flagKey: 'sg',
                 ping: 21
-            },
-            {
-                id: 'vip-vn',
-                name: 'វៀតណាម • ហូជីមិញ VIP',
-                nameEn: 'Vietnam • Ho Chi Minh VIP',
-                subtitle: 'OpenVPN SSH Tunnel • ល្បឿនលឿនពិសេស',
-                subtitleEn: 'OpenVPN SSH Tunnel • Turbo Speed',
-                carrierLabel: 'មិត្តហ្វូន ឥតគិតថ្លៃ • ស្មាត • សែលកាត',
-                carrierLabelEn: 'Metfone • Smart • Cellcard',
-                shortProto: 'OpenVPN SSH',
-                protocol: 'OpenVPN SSH',
-                ssUri: 'openvpn+ssh://vip-user@vn-ssh.theonlyvip.net:2222?proto=ovpn-ssh#VN_OPENVPN_SSH',
-                flagKey: 'vn',
-                ping: 19
-            },
-            {
-                id: 'vip-hk',
-                name: 'ហុងកុង • CN2 VIP',
-                nameEn: 'Hong Kong • CN2 VIP',
-                subtitle: 'Xray V2Ray CDN • ផ្លូវតភ្ជាប់រហ័ស',
-                subtitleEn: 'Xray V2Ray CDN • Fast Routing',
-                carrierLabel: 'មិត្តហ្វូន ឥតគិតថ្លៃ • ស្មាត • សែលកាត',
-                carrierLabelEn: 'Metfone • Smart • Cellcard',
-                shortProto: 'Xray V2Ray',
-                protocol: 'Xray V2Ray',
-                ssUri: 'vless://theonlyvip-hk-uuid@hk-vless.theonlyvip.net:443?type=ws&path=/hk-ws#HK_XRAY_V2RAY',
-                flagKey: 'hk',
-                ping: 34
-            },
-            {
-                id: 'vip-jp',
-                name: 'ជប៉ុន • តូក្យូ VIP',
-                nameEn: 'Japan • Tokyo VIP',
-                subtitle: 'Xray V2Ray + TLS • មើលវីដេអូ 4K',
-                subtitleEn: 'Xray V2Ray + TLS • 4K Streaming',
-                carrierLabel: 'មិត្តហ្វូន ឥតគិតថ្លៃ • ស្មាត • សែលកាត',
-                carrierLabelEn: 'Metfone • Smart • Cellcard',
-                shortProto: 'Xray V2Ray',
-                protocol: 'Xray V2Ray',
-                ssUri: 'vmess://eyJhZGQiOiJqcC12bWVzcy50aGVvbmx5dmlwLm5ldCIsInBvcnQiOjQ0MywibmV0Ijoid3MiLCJwYXRoIjoiL2pwLXdzIn0=',
-                flagKey: 'jp',
-                ping: 45
             }
         ];
 
         let freeServers = JSON.parse(JSON.stringify(defaultFreeServers));
         let vipServers = JSON.parse(JSON.stringify(defaultVipServers));
 
-        // ទាញយកបញ្ជី Server ដែលបានរក្សាទុកពី localStorage
         try {
             const savedFree = localStorage.getItem('aegis_free_servers');
             if (savedFree) {
@@ -1236,6 +1209,143 @@
                 localStorage.setItem('aegis_free_servers', JSON.stringify(freeServers));
                 localStorage.setItem('aegis_vip_servers', JSON.stringify(vipServers));
             } catch (e) {}
+        }
+
+        function detectFlagAndCountryFromText(text) {
+            const lower = String(text || '').toLowerCase();
+            if (lower.includes('kh') || lower.includes('cambodia') || lower.includes('phnom') || lower.includes('កម្ពុជា')) {
+                return { flagKey: 'kh', countryKm: 'កម្ពុជា', countryEn: 'Cambodia' };
+            }
+            if (lower.includes('vn') || lower.includes('vietnam') || lower.includes('saigon') || lower.includes('hcmc') || lower.includes('វៀតណាម')) {
+                return { flagKey: 'vn', countryKm: 'វៀតណាម', countryEn: 'Vietnam' };
+            }
+            if (lower.includes('hk') || lower.includes('hongkong') || lower.includes('hong kong') || lower.includes('ហុងកុង')) {
+                return { flagKey: 'hk', countryKm: 'ហុងកុង', countryEn: 'Hong Kong' };
+            }
+            if (lower.includes('jp') || lower.includes('japan') || lower.includes('tokyo') || lower.includes('ជប៉ុន')) {
+                return { flagKey: 'jp', countryKm: 'ជប៉ុន', countryEn: 'Japan' };
+            }
+            return { flagKey: 'sg', countryKm: 'សិង្ហបុរី', countryEn: 'Singapore' };
+        }
+
+        function parseUriToServerItem(uri, index) {
+            const cleanUri = String(uri || '').trim();
+            if (!cleanUri) return null;
+
+            let remark = '';
+            const hashIdx = cleanUri.indexOf('#');
+            if (hashIdx !== -1) {
+                try {
+                    remark = decodeURIComponent(cleanUri.slice(hashIdx + 1)).trim();
+                } catch (_) {
+                    remark = cleanUri.slice(hashIdx + 1).trim();
+                }
+            }
+
+            const schemeMatch = cleanUri.match(/^([a-zA-Z0-9+.-]+):\/\//);
+            const scheme = schemeMatch ? schemeMatch[1].toLowerCase() : 'vless';
+
+            let hostHint = '';
+            try {
+                const afterScheme = cleanUri.split('://')[1] || '';
+                const withoutHash = afterScheme.split('#')[0];
+                const authorityPart = withoutHash.split('?')[0].split('/')[0];
+                const atParts = authorityPart.split('@');
+                hostHint = atParts.length > 1 ? atParts[1] : authorityPart;
+            } catch (_) {}
+
+            let protocol = 'Xray V2Ray';
+            let shortProto = 'Xray V2Ray';
+            if (scheme.startsWith('ss')) {
+                protocol = 'Shadowsocks';
+                shortProto = 'Shadowsocks';
+            } else if (scheme.includes('ovpn') || scheme.includes('openvpn')) {
+                protocol = 'OpenVPN SSH';
+                shortProto = 'OpenVPN SSH';
+            } else if (scheme.includes('ssh')) {
+                protocol = 'SSH WS';
+                shortProto = 'SSH WS';
+            } else if (scheme.includes('vmess')) {
+                shortProto = 'V2Ray VMess';
+            } else if (scheme.includes('vless')) {
+                shortProto = 'Xray VLESS';
+            } else if (scheme.includes('trojan')) {
+                shortProto = 'Trojan TLS';
+            } else if (scheme.includes('hy2') || scheme.includes('hysteria')) {
+                shortProto = 'Hysteria2';
+            }
+
+            const geo = detectFlagAndCountryFromText(`${remark} ${hostHint}`);
+            const displayTitle = remark || `${geo.countryKm} • ${shortProto} #${index + 1}`;
+            const displayTitleEn = remark || `${geo.countryEn} • ${shortProto} #${index + 1}`;
+
+            return {
+                id: `sub-${index}-${Date.now()}`,
+                name: displayTitle,
+                nameEn: displayTitleEn,
+                subtitle: `${shortProto} • VIP Subscription`,
+                subtitleEn: `${shortProto} • VIP Subscription`,
+                carrierLabel: 'មិត្តហ្វូន • ស្មាត • សែលកាត',
+                carrierLabelEn: 'Metfone • Smart • Cellcard',
+                shortProto,
+                protocol,
+                ssUri: cleanUri,
+                flagKey: geo.flagKey,
+                ping: 15 + ((index * 5) % 35)
+            };
+        }
+
+        function decodeBase64Utf8(b64Str) {
+            const normalized = b64Str.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
+            const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+            const binary = atob(padded);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return new TextDecoder().decode(bytes);
+        }
+
+        function parseSubscriptionPayload(rawText) {
+            const trimmed = String(rawText || '').trim();
+            if (!trimmed) return { freeList: [], vipList: [], rawMeta: null };
+
+            // 1. ប្រសិនបើជា JSON Config Feed
+            if (trimmed.startsWith('{')) {
+                const jsonData = JSON.parse(trimmed);
+                return {
+                    freeList: Array.isArray(jsonData.freeServers) ? jsonData.freeServers : [],
+                    vipList: Array.isArray(jsonData.vipServers) ? jsonData.vipServers : [],
+                    rawMeta: jsonData
+                };
+            }
+
+            // 2. ប្រសិនបើជា v2Box Subscription (Base64 ឬ បញ្ជី URI ផ្ទាល់)
+            let expandedText = trimmed;
+            const looksLikeUriList = /(vmess|vless|trojan|ss|ssr|hysteria2|hy2|tuic|wireguard|ssh|openvpn):\/\//i.test(trimmed);
+            if (!looksLikeUriList) {
+                try {
+                    const decoded = decodeBase64Utf8(trimmed);
+                    if (decoded && decoded.trim()) {
+                        expandedText = decoded;
+                    }
+                } catch (_) {}
+            }
+
+            const lines = expandedText
+                .split(/\r?\n/)
+                .map(line => line.trim())
+                .filter(line => line && !line.startsWith('#') && !line.startsWith('//'));
+
+            const parsedItems = lines
+                .map((line, idx) => parseUriToServerItem(line, idx))
+                .filter(Boolean);
+
+            return {
+                freeList: parsedItems,
+                vipList: parsedItems,
+                rawMeta: null
+            };
         }
 
         const defaultVipMembers = [
@@ -1336,7 +1446,7 @@
             }
         }
 
-        let selectedServer = freeServers[2] || freeServers[0];
+        let selectedServer = freeServers[0];
         let activeServerMode = 'free';
         let currentFilter = 'all';
         let isConnected = false;
@@ -1350,7 +1460,6 @@
         let currentGuidePackage = '50GB';
         let currentAdminSubTab = 'members';
 
-        // ស្ដារគណនី VIP ដែលធ្លាប់ចូលប្រើប្រាស់រួច
         try {
             const savedActiveCode = localStorage.getItem('aegis_active_vip_code');
             if (savedActiveCode) {
@@ -1477,14 +1586,7 @@
 
         async function syncRemoteConfigFeed(silent = false) {
             const inputEl = document.getElementById('admin-remote-feed-url');
-            const urlToUse = (inputEl ? inputEl.value.trim() : '') || remoteConfigFeedUrl;
-
-            if (!urlToUse) {
-                if (!silent) {
-                    showToast(currentLang === 'en' ? 'Set Config Feed URL in Admin first!' : 'សូមកំណត់ Config Feed URL ក្នុង Admin ជាមុនសិន!');
-                }
-                return;
-            }
+            const urlToUse = (inputEl ? inputEl.value.trim() : '') || remoteConfigFeedUrl || DEFAULT_VIP_SUB_URL;
 
             remoteConfigFeedUrl = urlToUse;
             try {
@@ -1499,55 +1601,60 @@
                     cache: 'no-store'
                 });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
+                const rawPayload = await res.text();
+                const parsed = parseSubscriptionPayload(rawPayload);
 
-                if (Array.isArray(data.freeServers) && data.freeServers.length > 0) {
-                    freeServers = data.freeServers;
+                if (parsed.freeList.length > 0) {
+                    freeServers = parsed.freeList;
                     selectedServer = freeServers[0];
                     activeServerMode = 'free';
                 }
-                if (Array.isArray(data.vipServers) && data.vipServers.length > 0) {
-                    vipServers = data.vipServers;
+                if (parsed.vipList.length > 0) {
+                    vipServers = parsed.vipList;
                 }
                 saveServersToStorage();
 
-                if (Array.isArray(data.vipCodes) && data.vipCodes.length > 0) {
-                    data.vipCodes.forEach(remoteCode => {
-                        if (remoteCode && remoteCode.code && !vipMembers.some(m => m.code === remoteCode.code)) {
-                            vipMembers.unshift({
-                                id: remoteCode.id || ('REM-' + Math.floor(1000 + Math.random() * 9000)),
-                                name: remoteCode.name || 'VIP Remote',
-                                contact: remoteCode.contact || '@VIP',
-                                code: String(remoteCode.code).toUpperCase(),
-                                maxDevices: parseInt(remoteCode.maxDevices || '1', 10),
-                                usedDevices: Array.isArray(remoteCode.usedDevices) ? remoteCode.usedDevices : [],
-                                planName: remoteCode.planName || '30 ថ្ងៃ',
-                                expiresAt: remoteCode.expiresAt || '2027-01-01',
-                                status: remoteCode.status || 'active'
-                            });
-                        }
-                    });
-                    saveVipMembers();
-                }
+                const jsonData = parsed.rawMeta;
+                if (jsonData) {
+                    if (Array.isArray(jsonData.vipCodes) && jsonData.vipCodes.length > 0) {
+                        jsonData.vipCodes.forEach(remoteCode => {
+                            if (remoteCode && remoteCode.code && !vipMembers.some(m => m.code === remoteCode.code)) {
+                                vipMembers.unshift({
+                                    id: remoteCode.id || ('REM-' + Math.floor(1000 + Math.random() * 9000)),
+                                    name: remoteCode.name || 'VIP Remote',
+                                    contact: remoteCode.contact || '@VIP',
+                                    code: String(remoteCode.code).toUpperCase(),
+                                    maxDevices: parseInt(remoteCode.maxDevices || '1', 10),
+                                    usedDevices: Array.isArray(remoteCode.usedDevices) ? remoteCode.usedDevices : [],
+                                    planName: remoteCode.planName || '30 ថ្ងៃ',
+                                    expiresAt: remoteCode.expiresAt || '2027-01-01',
+                                    status: remoteCode.status || 'active'
+                                });
+                            }
+                        });
+                        saveVipMembers();
+                    }
 
-                if (data.telegramBot) qrAdminConfig.telegramBot = data.telegramBot;
-                if (data.adminTelegram) qrAdminConfig.adminTelegram = data.adminTelegram;
-                if (data.telegramChannel) qrAdminConfig.telegramChannel = data.telegramChannel;
-                try {
-                    localStorage.setItem('aegis_qr_admin_cfg', JSON.stringify(qrAdminConfig));
-                } catch (_) {}
+                    if (jsonData.telegramBot) qrAdminConfig.telegramBot = jsonData.telegramBot;
+                    if (jsonData.adminTelegram) qrAdminConfig.adminTelegram = jsonData.adminTelegram;
+                    if (jsonData.telegramChannel) qrAdminConfig.telegramChannel = jsonData.telegramChannel;
+                    try {
+                        localStorage.setItem('aegis_qr_admin_cfg', JSON.stringify(qrAdminConfig));
+                    } catch (_) {}
+                }
 
                 syncTelegramChannelUI();
                 syncHomeSelectedServerUI();
                 renderServers();
-                addSystemLog(currentLang === 'en' ? 'Synced remote config feed successfully' : 'បានធ្វើបច្ចុប្បន្នភាព Config ពី URL ជោគជ័យ', 'success');
+                const countInfo = `${parsed.freeList.length} servers`;
+                addSystemLog(currentLang === 'en' ? `Synced vip.txt subscription (${countInfo})` : `បានទាញបញ្ជី Server ពី vip.txt ជោគជ័យ (${countInfo})`, 'success');
                 if (!silent) {
-                    showToast(currentLang === 'en' ? 'Updated configs from server!' : 'បាន Update Config ថ្មីពី Server ជោគជ័យ!');
+                    showToast(currentLang === 'en' ? `Synced ${countInfo} from vip.txt!` : `បាន Update ${countInfo} ពី vip.txt ជោគជ័យ!`);
                 }
             } catch (err) {
-                addSystemLog(currentLang === 'en' ? `Feed update failed: ${err.message}` : `បរាជ័យក្នុងការ Update Config: ${err.message}`, 'error');
+                addSystemLog(currentLang === 'en' ? `Subscription sync failed: ${err.message}` : `បរាជ័យក្នុងការទាញពី vip.txt: ${err.message}`, 'error');
                 if (!silent) {
-                    showToast(currentLang === 'en' ? 'Failed to fetch Config Feed URL' : 'មិនអាចទាញ Config ពី URL បានទេ');
+                    showToast(currentLang === 'en' ? 'Failed to fetch vip.txt' : 'មិនអាចទាញ Server ពី vip.txt បានទេ');
                 }
             } finally {
                 if (syncBtn) syncBtn.classList.remove('opacity-60');
@@ -1624,7 +1731,7 @@
                 `;
                 listContainer.appendChild(card);
             });
-            if (window.lucide) lucide.createIcons();
+            refreshIconsSafely();
         }
 
         function filterServers(protocol) {
@@ -1667,7 +1774,7 @@
             renderServers();
             const displayName = getServerDisplayName(server);
             addSystemLog(currentLang === 'en' ? `Selected server: ${displayName} (${server.protocol})` : `បានជ្រើសរើសម៉ាស៊ីនមេ៖ ${displayName} (${server.protocol})`, 'info');
-            showToast(currentLang === 'en' ? `Selected Free Server: ${displayName}` : `បានជ្រើសរើស Server Free៖ ${displayName}`);
+            showToast(currentLang === 'en' ? `Selected Server: ${displayName}` : `បានជ្រើសរើស Server៖ ${displayName}`);
             switchTab('home');
         }
 
@@ -1692,7 +1799,7 @@
             const btn = document.getElementById('ping-all-btn');
             if (!btn) return;
             btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 text-emerald-400 animate-spin"></i><span>${t('testingPingBtn')}</span>`;
-            if (window.lucide) lucide.createIcons();
+            refreshIconsSafely();
 
             const baseRtt = await measureRealNetworkRttMs(24);
             freeServers.forEach((s, idx) => {
@@ -1707,7 +1814,7 @@
             if (homePing) homePing.textContent = `${selectedServer.ping} ms`;
 
             btn.innerHTML = `<i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-emerald-400"></i><span>${t('testPingBtn')}</span>`;
-            if (window.lucide) lucide.createIcons();
+            refreshIconsSafely();
             addSystemLog(currentLang === 'en' ? `Live network RTT: ${baseRtt}ms` : `វាស់ Ping បណ្តាញពិត៖ ${baseRtt}ms`, 'info');
             showToast(currentLang === 'en' ? `Live Ping measured (${baseRtt} ms)!` : `បានវាស់ Ping ពិតប្រាកដ (${baseRtt} ms)!`);
         }
@@ -1815,7 +1922,12 @@
 
             const configUri = (selectedServer && selectedServer.ssUri ? selectedServer.ssUri : '').trim();
             if (!configUri) {
-                showToast(currentLang === 'en' ? 'Please configure a valid server URI in Admin first!' : 'សូមបញ្ចូល Config Server ពិតប្រាកដក្នុង Admin ជាមុនសិន!');
+                const missingMsg = currentLang === 'en'
+                    ? 'No server URI loaded yet. Syncing from vip.txt...'
+                    : 'មិនទាន់មាន Config URI ពិតប្រាកដទេ កំពុងទាញពី vip.txt...';
+                showToast(missingMsg);
+                addSystemLog(missingMsg, 'warn');
+                syncRemoteConfigFeed(false);
                 return;
             }
 
@@ -2477,9 +2589,7 @@
             }
 
             modal.classList.remove('hidden');
-            try {
-                if (window.lucide) lucide.createIcons();
-            } catch (e) {}
+            refreshIconsSafely();
 
             if (type === 'guide') {
                 setTimeout(() => selectGuidePackage(currentGuidePackage || '50GB'), 0);
@@ -2839,11 +2949,11 @@
                     <div class="space-y-3">
                         ${subNavHTML}
 
-                        <!-- Live Remote Config Update URL -->
+                        <!-- Live Remote Config / v2Box Subscription Update URL -->
                         <div class="p-3 rounded-2xl bg-zinc-900/95 border border-emerald-500/35 space-y-2">
-                            <span class="text-xs font-bold text-emerald-400 block">${isEn ? 'Live Remote Config Feed (JSON URL)' : 'Update Config ពីចម្ងាយ (JSON URL)'}</span>
+                            <span class="text-xs font-bold text-emerald-400 block">${isEn ? 'v2Box Subscription / JSON URL' : 'Subscription URL (vip.txt / JSON)'}</span>
                             <div class="flex gap-1.5">
-                                <input id="admin-remote-feed-url" type="url" value="${remoteConfigFeedUrl}" placeholder="https://.../config.json" class="flex-1 px-2.5 py-1.5 rounded-xl bg-amoled-item border border-zinc-700 text-cyan-200 font-mono text-[10px]">
+                                <input id="admin-remote-feed-url" type="url" value="${remoteConfigFeedUrl}" placeholder="${DEFAULT_VIP_SUB_URL}" class="flex-1 px-2.5 py-1.5 rounded-xl bg-amoled-item border border-zinc-700 text-cyan-200 font-mono text-[10px]">
                                 <button type="button" onclick="syncRemoteConfigFeed(false)" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-black font-bold text-[10px] shrink-0">Sync</button>
                             </div>
                         </div>
@@ -2985,25 +3095,25 @@
                                         <option value="shadowsocks">Shadowsocks</option>
                                     </select>
                                 </div>
-                                <textarea id="v2ray-config" rows="2" class="w-full p-2 rounded-xl bg-zinc-950 border border-zinc-700 text-cyan-300 font-mono text-[10px]">vless://uuid-here@v2ray.theonlyvip.net:443?encryption=none&security=tls&type=ws&path=/vless#KH_VLESS</textarea>
+                                <textarea id="v2ray-config" rows="2" class="w-full p-2 rounded-xl bg-zinc-950 border border-zinc-700 text-cyan-300 font-mono text-[10px]" placeholder="vless://... ឬ vmess://... ឬ trojan://..."></textarea>
                             </div>
 
                             <!-- Hysteria2 Config -->
                             <div id="cfg-group-hysteria2" class="hidden p-2.5 rounded-xl bg-amoled-item/90 border border-zinc-800 space-y-2">
                                 <span class="text-[11px] font-bold text-emerald-400">Hysteria2 Config</span>
-                                <textarea id="hy2-config" rows="2" class="w-full p-2 rounded-xl bg-zinc-950 border border-zinc-700 text-emerald-300 font-mono text-[10px]">hysteria2://auth-secret@hy2.theonlyvip.net:8443/?sni=sni.theonlyvip.net&insecure=0#SG_HY2</textarea>
+                                <textarea id="hy2-config" rows="2" class="w-full p-2 rounded-xl bg-zinc-950 border border-zinc-700 text-emerald-300 font-mono text-[10px]" placeholder="hysteria2://..."></textarea>
                             </div>
 
                             <!-- SSH Config -->
                             <div id="cfg-group-ssh" class="hidden p-2.5 rounded-xl bg-amoled-item/90 border border-zinc-800 space-y-2">
                                 <span class="text-[11px] font-bold text-indigo-400">SSH Config</span>
-                                <input id="ssh-hostport" type="text" value="ssh.theonlyvip.net:22" placeholder="SSH Host:Port" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white font-mono text-[10px]">
+                                <input id="ssh-hostport" type="text" placeholder="SSH Host:Port" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white font-mono text-[10px]">
                                 <div class="grid grid-cols-2 gap-2">
                                     <input id="ssh-username" type="text" placeholder="Username" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white font-mono text-[10px]">
                                     <input id="ssh-password" type="password" placeholder="Password" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white font-mono text-[10px]">
                                 </div>
-                                <input id="ssh-proxy" type="text" value="104.16.123.45:80" placeholder="Proxy" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-indigo-300 font-mono text-[10px]">
-                                <input id="ssh-payload" type="text" value="GET / HTTP/1.1[crlf]Host: cdn.theonlyvip.net[crlf][crlf]" placeholder="Payload" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-indigo-200 font-mono text-[10px]">
+                                <input id="ssh-proxy" type="text" placeholder="Proxy" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-indigo-300 font-mono text-[10px]">
+                                <input id="ssh-payload" type="text" placeholder="Payload" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-indigo-200 font-mono text-[10px]">
                             </div>
 
                             <!-- SSH WS Cloudflare & Slow DNS -->
@@ -3015,11 +3125,11 @@
                                 <div class="grid grid-cols-2 gap-2">
                                     <div>
                                         <label class="text-[10px] text-zinc-400 block mb-0.5">SSH Host:Port</label>
-                                        <input id="sshcf-ssh-hostport" type="text" value="cf-ssh.theonlyvip.net:80" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white font-mono text-[10px]">
+                                        <input id="sshcf-ssh-hostport" type="text" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white font-mono text-[10px]">
                                     </div>
                                     <div>
                                         <label class="text-[10px] text-zinc-400 block mb-0.5">Host</label>
-                                        <input id="sshcf-host" type="text" value="cf-ssh.theonlyvip.net" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white font-mono text-[10px]">
+                                        <input id="sshcf-host" type="text" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white font-mono text-[10px]">
                                     </div>
                                 </div>
                                 <div class="grid grid-cols-2 gap-2">
@@ -3039,11 +3149,11 @@
                                     </div>
                                     <div>
                                         <label class="text-[10px] text-zinc-400 block mb-0.5">Proxy</label>
-                                        <input id="sshcf-proxy" type="text" value="104.16.123.45:80" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-sky-300 font-mono text-[10px]">
+                                        <input id="sshcf-proxy" type="text" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-sky-300 font-mono text-[10px]">
                                     </div>
                                     <div>
                                         <label class="text-[10px] text-zinc-400 block mb-0.5">SNI</label>
-                                        <input id="sshcf-sni" type="text" value="ws-cf.theonlyvip.net" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-emerald-300 font-mono text-[10px]">
+                                        <input id="sshcf-sni" type="text" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-emerald-300 font-mono text-[10px]">
                                     </div>
                                 </div>
                                 <div class="p-2 rounded-xl bg-zinc-950/90 border border-zinc-800 space-y-1.5">
@@ -3052,7 +3162,7 @@
                                     <div class="grid grid-cols-2 gap-2 pt-0.5">
                                         <div>
                                             <label class="text-[10px] text-zinc-400 block mb-0.5">NS (Nameserver)</label>
-                                            <input id="sshcf-ns" type="text" placeholder="ns.theonlyvip.net" class="w-full px-2 py-1.5 rounded-lg bg-amoled-item border border-zinc-700 text-white font-mono text-[10px]">
+                                            <input id="sshcf-ns" type="text" placeholder="ns.example.com" class="w-full px-2 py-1.5 rounded-lg bg-amoled-item border border-zinc-700 text-white font-mono text-[10px]">
                                         </div>
                                         <div>
                                             <label class="text-[10px] text-zinc-400 block mb-0.5">Public key</label>
@@ -3080,11 +3190,11 @@
                                 </div>
                                 <div>
                                     <label class="text-[10px] text-amber-300 font-semibold block mb-0.5">Remote Proxy</label>
-                                    <input id="openssh-remote-proxy" type="text" placeholder="104.16.123.45:80" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-cyan-300 font-mono text-[10px]">
+                                    <input id="openssh-remote-proxy" type="text" placeholder="proxy:port" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-cyan-300 font-mono text-[10px]">
                                 </div>
                                 <div>
                                     <label class="text-[10px] text-amber-300 font-semibold block mb-0.5">Remote Host:Port</label>
-                                    <input id="openssh-remote-host" type="text" value="vpn.example.com:1194" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white font-mono text-[10px]">
+                                    <input id="openssh-remote-host" type="text" placeholder="host:port" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white font-mono text-[10px]">
                                 </div>
                                 <div>
                                     <label class="text-[10px] text-sky-300 font-semibold block mb-0.5">Payload</label>
@@ -3107,7 +3217,7 @@
                             <!-- OpenVPN Config -->
                             <div id="cfg-group-openvpn" class="hidden p-2.5 rounded-xl bg-amoled-item/90 border border-zinc-800 space-y-2">
                                 <span class="text-[11px] font-bold text-amber-400">OpenVPN Config</span>
-                                <input id="ovpn-remote-host" type="text" value="vpn.example.com:1194" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white font-mono text-[10px]">
+                                <input id="ovpn-remote-host" type="text" placeholder="host:port" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-white font-mono text-[10px]">
                                 <input id="ovpn-remote-proxy" type="text" placeholder="Proxy host:port (បើមាន)" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-700 text-cyan-300 font-mono text-[10px]">
                             </div>
 
@@ -3134,7 +3244,7 @@
                 switchAdminCategoryFields();
             }
 
-            if (window.lucide) lucide.createIcons();
+            refreshIconsSafely();
         }
 
         function switchAdminCategoryFields() {
@@ -3146,7 +3256,7 @@
                     else el.classList.add('hidden');
                 }
             });
-            if (window.lucide) lucide.createIcons();
+            refreshIconsSafely();
         }
 
         function applyV2RayTemplate() {
@@ -3155,13 +3265,13 @@
             if (!area) return;
 
             if (type === 'vless') {
-                area.value = 'vless://uuid-here@v2ray.theonlyvip.net:443?encryption=none&security=tls&type=ws&path=/vless#KH_VLESS';
+                area.placeholder = 'vless://uuid@host:443?encryption=none&security=tls&type=ws&path=/#Remark';
             } else if (type === 'vmess') {
-                area.value = 'vmess://eyJhZGQiOiJ2MnJheS50aGVvbmx5dmlwLm5ldCIsInBvcnQiOiI0NDMiLCJpZCI6InV1aWQtaGVyZSIsIm5ldCI6IndzIiwicGF0aCI6Ii92bWVzcyJ9';
+                area.placeholder = 'vmess://base64-config';
             } else if (type === 'trojan') {
-                area.value = 'trojan://password-here@trojan.theonlyvip.net:443?security=tls&type=ws&path=/trojan#SG_TROJAN';
+                area.placeholder = 'trojan://password@host:443?security=tls&type=ws&path=/#Remark';
             } else if (type === 'shadowsocks') {
-                area.value = 'ss://YWVzLTI1Ni1nY206cGFzc3dvcmQ=@ss.theonlyvip.net:8388#VN_SS';
+                area.placeholder = 'ss://base64@host:port#Remark';
             }
         }
 
@@ -3193,15 +3303,15 @@
                 protocolLabel = `V2Ray • ${vType}`;
                 filterBucket = vType === 'shadowsocks' ? 'Shadowsocks' : 'Xray V2Ray';
                 subtitleText = `V2Ray (${vType}) • ${poolSuffix}`;
-                uriText = vCfg || `${vType}://manual@v2ray.theonlyvip.net:443`;
+                uriText = vCfg;
             } else if (category === 'hysteria2') {
                 const hyCfg = (document.getElementById('hy2-config')?.value || '').trim();
                 protocolLabel = 'Hysteria2';
                 filterBucket = 'Xray V2Ray';
                 subtitleText = `Hysteria2 • ${poolSuffix}`;
-                uriText = hyCfg || 'hysteria2://manual@hy2.theonlyvip.net:8443';
+                uriText = hyCfg;
             } else if (category === 'ssh') {
-                const sshHost = (document.getElementById('ssh-hostport')?.value || 'ssh.theonlyvip.net:22').trim();
+                const sshHost = (document.getElementById('ssh-hostport')?.value || '').trim();
                 const sshUser = (document.getElementById('ssh-username')?.value || '').trim();
                 const sshPass = (document.getElementById('ssh-password')?.value || '').trim();
                 const sshProxy = (document.getElementById('ssh-proxy')?.value || '').trim();
@@ -3209,27 +3319,27 @@
                 protocolLabel = 'SSH WS';
                 filterBucket = 'SSH WS';
                 subtitleText = `SSH Tunnel • ${poolSuffix}`;
-                uriText = `ssh://${sshUser ? `${sshUser}:${sshPass || '***'}@` : ''}${sshHost}?proxy=${encodeURIComponent(sshProxy)}&payload=${encodeURIComponent(sshPayload)}`;
+                uriText = sshHost ? `ssh://${sshUser ? `${sshUser}:${sshPass || '***'}@` : ''}${sshHost}?proxy=${encodeURIComponent(sshProxy)}&payload=${encodeURIComponent(sshPayload)}` : '';
             } else if (category === 'ssh_cf') {
-                const cfSshHostPort = (document.getElementById('sshcf-ssh-hostport')?.value || 'cf-ssh.theonlyvip.net:80').trim();
-                const cfHost = (document.getElementById('sshcf-host')?.value || 'cf-ssh.theonlyvip.net').trim();
+                const cfSshHostPort = (document.getElementById('sshcf-ssh-hostport')?.value || '').trim();
+                const cfHost = (document.getElementById('sshcf-host')?.value || '').trim();
                 const cfUser = (document.getElementById('sshcf-user')?.value || '').trim();
                 const cfPass = (document.getElementById('sshcf-pass')?.value || '').trim();
                 const cfPort = (document.getElementById('sshcf-port')?.value || '80').trim();
                 const cfProxy = (document.getElementById('sshcf-proxy')?.value || '').trim();
-                const cfSni = (document.getElementById('sshcf-sni')?.value || 'ws-cf.theonlyvip.net').trim();
+                const cfSni = (document.getElementById('sshcf-sni')?.value || '').trim();
                 const cfDns = (document.getElementById('sshcf-dns-server')?.value || '8.8.8.8').trim();
                 const cfNs = (document.getElementById('sshcf-ns')?.value || '').trim();
                 const cfPubKey = (document.getElementById('sshcf-pubkey')?.value || '').trim();
                 protocolLabel = 'SSH WS';
                 filterBucket = 'SSH WS';
                 subtitleText = `SSH WS Cloudflare & Slow DNS (${cfDns}) • ${poolSuffix}`;
-                uriText = `ssh+cf+dns://${cfUser ? `${cfUser}:${cfPass || '***'}@` : ''}${cfSshHostPort}?host=${encodeURIComponent(cfHost)}&port=${encodeURIComponent(cfPort)}&proxy=${encodeURIComponent(cfProxy)}&sni=${encodeURIComponent(cfSni)}&dns=${encodeURIComponent(cfDns)}&ns=${encodeURIComponent(cfNs)}&pubkey=${encodeURIComponent(cfPubKey)}`;
+                uriText = cfSshHostPort ? `ssh+cf+dns://${cfUser ? `${cfUser}:${cfPass || '***'}@` : ''}${cfSshHostPort}?host=${encodeURIComponent(cfHost)}&port=${encodeURIComponent(cfPort)}&proxy=${encodeURIComponent(cfProxy)}&sni=${encodeURIComponent(cfSni)}&dns=${encodeURIComponent(cfDns)}&ns=${encodeURIComponent(cfNs)}&pubkey=${encodeURIComponent(cfPubKey)}` : '';
             } else if (category === 'open_ssh_cf') {
                 const openUser = (document.getElementById('openssh-user')?.value || '').trim();
                 const openPass = (document.getElementById('openssh-pass')?.value || '').trim();
                 const openRemoteProxy = (document.getElementById('openssh-remote-proxy')?.value || '').trim();
-                const openRemoteHost = (document.getElementById('openssh-remote-host')?.value || 'vpn.example.com:1194').trim();
+                const openRemoteHost = (document.getElementById('openssh-remote-host')?.value || '').trim();
                 const openPayload = (document.getElementById('openssh-payload')?.value || '').trim();
                 const openCustom = (document.getElementById('openssh-custom-options')?.value || '').trim();
                 const openGlobal = (document.getElementById('openssh-global-options')?.value || '').trim();
@@ -3237,14 +3347,19 @@
                 protocolLabel = 'SSH WS';
                 filterBucket = 'SSH WS';
                 subtitleText = `Open SSH WS Cloudflare • ${openRemoteHost} • ${poolSuffix}`;
-                uriText = `openssh+ws+cf://${openUser ? `${openUser}:${openPass || '***'}@` : ''}${openRemoteHost}?proxy=${encodeURIComponent(openRemoteProxy)}&payload=${encodeURIComponent(openPayload)}&custom=${encodeURIComponent(openCustom)}&global=${encodeURIComponent(openGlobal)}&cfg=${encodeURIComponent(openEditor)}`;
+                uriText = openRemoteHost ? `openssh+ws+cf://${openUser ? `${openUser}:${openPass || '***'}@` : ''}${openRemoteHost}?proxy=${encodeURIComponent(openRemoteProxy)}&payload=${encodeURIComponent(openPayload)}&custom=${encodeURIComponent(openCustom)}&global=${encodeURIComponent(openGlobal)}&cfg=${encodeURIComponent(openEditor)}` : '';
             } else if (category === 'openvpn') {
-                const ovpnRemote = (document.getElementById('ovpn-remote-host')?.value || 'vpn.example.com:1194').trim();
+                const ovpnRemote = (document.getElementById('ovpn-remote-host')?.value || '').trim();
                 const ovpnProxy = (document.getElementById('ovpn-remote-proxy')?.value || '').trim();
                 protocolLabel = 'OpenVPN SSH';
                 filterBucket = 'OpenVPN SSH';
                 subtitleText = `OpenVPN • ${ovpnRemote} • ${poolSuffix}`;
-                uriText = `openvpn://${ovpnRemote}${ovpnProxy ? `?proxy=${ovpnProxy}` : ''}`;
+                uriText = ovpnRemote ? `openvpn://${ovpnRemote}${ovpnProxy ? `?proxy=${ovpnProxy}` : ''}` : '';
+            }
+
+            if (!uriText) {
+                showToast(currentLang === 'en' ? 'Please enter a valid server URI or host!' : 'សូមបញ្ចូល Config URI ឬ Host ពិតប្រាកដ!');
+                return;
             }
 
             const finalName = customName || `${countryLabels[flagKey]} • ${protocolLabel} ${poolSuffix}`;
@@ -3356,7 +3471,7 @@
                 qrAdminConfig.telegramChannel = cleanCh.startsWith('@') ? cleanCh : `@${cleanCh}`;
             }
             telegramAdminChatId = chatIdVal;
-            remoteConfigFeedUrl = feedUrlVal;
+            remoteConfigFeedUrl = feedUrlVal || DEFAULT_VIP_SUB_URL;
             try {
                 localStorage.setItem('aegis_tg_chat_id', telegramAdminChatId);
                 localStorage.setItem('aegis_remote_feed_url', remoteConfigFeedUrl);
@@ -3382,11 +3497,11 @@
         function resetAdminQrSettings() {
             qrAdminConfig = JSON.parse(JSON.stringify(defaultQrAdminConfig));
             telegramAdminChatId = '';
-            remoteConfigFeedUrl = '';
+            remoteConfigFeedUrl = DEFAULT_VIP_SUB_URL;
             try {
                 localStorage.removeItem('aegis_qr_admin_cfg');
                 localStorage.removeItem('aegis_tg_chat_id');
-                localStorage.removeItem('aegis_remote_feed_url');
+                localStorage.setItem('aegis_remote_feed_url', DEFAULT_VIP_SUB_URL);
             } catch (e) {}
             syncTelegramChannelUI();
             const modalBody = document.getElementById('modal-body');
@@ -3487,9 +3602,7 @@
             syncTelegramChannelUI();
             applyLanguageUI();
             fetchRealPublicIp();
-            if (remoteConfigFeedUrl) {
-                syncRemoteConfigFeed(true);
-            }
+            syncRemoteConfigFeed(true);
             addSystemLog(currentLang === 'en' ? 'TheOnlyVIP Pro Max system ready' : 'ប្រព័ន្ធ TheOnlyVIP Pro Max បានចាប់ផ្តើមដំណើរការរួចរាល់', 'success');
             updatePendingOrdersBadge();
         } catch (err) {
