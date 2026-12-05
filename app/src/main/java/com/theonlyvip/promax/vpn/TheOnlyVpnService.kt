@@ -11,11 +11,15 @@ import android.os.ParcelFileDescriptor
 import androidx.core.app.NotificationCompat
 import com.theonlyvip.promax.MainActivity
 import io.nekohasekai.libbox.BoxService
+import io.nekohasekai.libbox.InterfaceUpdateListener
 import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.LocalDNSTransport
+import io.nekohasekai.libbox.NetworkInterfaceIterator
 import io.nekohasekai.libbox.PlatformInterface
 import io.nekohasekai.libbox.SetupOptions
 import io.nekohasekai.libbox.StringIterator
 import io.nekohasekai.libbox.TunOptions
+import io.nekohasekai.libbox.WIFIState
 
 class TheOnlyVpnService : VpnService(), PlatformInterface {
 
@@ -128,26 +132,27 @@ class TheOnlyVpnService : VpnService(), PlatformInterface {
 
     override fun usePlatformAutoDetectInterfaceControl(): Boolean = true
     override fun useProcFS(): Boolean = false
+
     override fun findConnectionOwner(
         ipProtocol: Int,
-        sourceAddress: String?,
+        sourceAddress: String,
         sourcePort: Int,
-        destinationAddress: String?,
+        destinationAddress: String,
         destinationPort: Int
     ): Int = -1
 
     override fun packageNameByUid(uid: Int): String = ""
-    override fun uidByPackageName(packageName: String?): Int = -1
-    override fun startDefaultInterfaceMonitor(listener: io.nekohasekai.libbox.InterfaceUpdateListener?) {}
-    override fun closeDefaultInterfaceMonitor(listener: io.nekohasekai.libbox.InterfaceUpdateListener?) {}
-    override fun getInterfaces(): io.nekohasekai.libbox.NetworkInterfaceIterator? = null
+    override fun uidByPackageName(packageName: String): Int = -1
+    override fun startDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {}
+    override fun closeDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {}
+    override fun getInterfaces(): NetworkInterfaceIterator? = null
     override fun underNetworkExtension(): Boolean = false
     override fun includeAllNetworks(): Boolean = false
-    override fun readWIFIState(): io.nekohasekai.libbox.WIFIState? = null
+    override fun readWIFIState(): WIFIState? = null
     override fun clearDNSCache() {}
-    override fun sendNotification(notification: io.nekohasekai.libbox.Notification?) {}
-    override fun writeLog(message: String?) {}
-    override fun localDNSTransport(): io.nekohasekai.libbox.LocalDNSTransport? = null
+    override fun sendNotification(notification: io.nekohasekai.libbox.Notification) {}
+    override fun writeLog(message: String) {}
+    override fun localDNSTransport(): LocalDNSTransport? = null
     override fun systemCertificates(): StringIterator? = null
 
     private fun stopBoxOnly() {
