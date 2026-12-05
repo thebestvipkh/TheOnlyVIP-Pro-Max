@@ -23,21 +23,27 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew || true
+      - name: Setup Gradle 8.7 & Wrapper
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+          wrapper-version: '8.7'
 
-      - name: Setup Gradle Wrapper if missing
+      - name: Ensure gradlew is executable
         run: |
-          if [ ! -f ./gradlew ]; then
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+          else
             gradle wrapper --gradle-version 8.7 --distribution-type bin
-            chmod +x gradlew
+            chmod +x ./gradlew
           fi
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: TheOnlyVIP-Pro-Max-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
