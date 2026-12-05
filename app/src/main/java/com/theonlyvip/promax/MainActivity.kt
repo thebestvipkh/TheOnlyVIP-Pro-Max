@@ -9,7 +9,6 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.theonlyvip.promax.vpn.TheOnlyVpnService
@@ -31,7 +30,7 @@ class MainActivity : AppCompatActivity() {
                 }
             } else {
                 pendingConfigUri = null
-                notifyJsState("disconnected", "អ្នកប្រើប្រាស់បានបដិសេធสิทธิ์ VPN")
+                notifyJsState("disconnected", "VPN permission denied")
             }
         }
 
@@ -67,18 +66,15 @@ class MainActivity : AppCompatActivity() {
             notifyJsState(state, message)
         }
 
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (webView.canGoBack()) {
-                    webView.goBack()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                }
-            }
-        })
-
         webView.loadUrl(appUrl)
+    }
+
+    override fun onBackPressed() {
+        if (this::webView.isInitialized && webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            super.onBackPressed()
+        }
     }
 
     private fun requestVpnAndConnect(configUri: String) {
@@ -140,7 +136,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         TheOnlyVpnService.stateListener = null
-        webView.destroy()
+        if (this::webView.isInitialized) {
+            webView.destroy()
+        }
         super.onDestroy()
     }
 }
