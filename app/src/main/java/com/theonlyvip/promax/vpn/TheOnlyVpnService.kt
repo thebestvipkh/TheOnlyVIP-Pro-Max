@@ -29,16 +29,22 @@ class TheOnlyVpnService : VpnService() {
     private var vpnInterface: ParcelFileDescriptor? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_CONNECT -> {
-                val uri = intent.getStringExtra(EXTRA_CONFIG_URI).orEmpty()
-                startVpnTunnel(uri)
+        try {
+            when (intent?.action) {
+                ACTION_CONNECT -> {
+                    val uri = intent.getStringExtra(EXTRA_CONFIG_URI).orEmpty()
+                    startVpnTunnel(uri)
+                }
+                ACTION_DISCONNECT -> {
+                    stopVpnTunnel()
+                }
             }
-            ACTION_DISCONNECT -> {
-                stopVpnTunnel()
-            }
+        } catch (e: Exception) {
+            isRunning = false
+            stateListener?.invoke("disconnected", "Service error: ${e.message ?: "unknown"}")
+            stopSelf()
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     private fun startVpnTunnel(configUri: String) {
@@ -48,8 +54,11 @@ class TheOnlyVpnService : VpnService() {
         }
 
         stateListener?.invoke("connecting", "Starting VpnService tunnel...")
-        createNotificationChannel()
-        startForeground(NOTIF_ID, buildNotification("Connecting VPN..."))
+        try {
+            createNotificationChannel()
+            startForeground(NOTIF_ID, buildNotification("Connecting VPN..."))
+        } catch (_: Exception) {
+        }
 
         try {
             if (vpnInterface == null) {
@@ -61,7 +70,11 @@ class TheOnlyVpnService : VpnService() {
                     .addDnsServer("8.8.8.8")
                     .setMtu(1400)
 
-                builder.addDisallowedApplication(packageName)
+                try {
+                    builder.addDisallowedApplication(packageName)
+                } catch (_: Exception) {
+                }
+
                 vpnInterface = builder.establish()
             }
 
@@ -74,9 +87,13 @@ class TheOnlyVpnService : VpnService() {
                 stateListener?.invoke("disconnected", "Unable to establish TUN interface")
                 stopSelf()
             }
+        } catch (e: SecurityException) {
+            isRunning = false
+            stateListener?.invoke("disconnected", "VPN permission required: ${e.message ?: "denied"}")
+            stopSelf()
         } catch (e: Exception) {
             isRunning = false
-            stateListener?.invoke("disconnected", "VPN start failed: ${e.message}")
+            stateListener?.invoke("disconnected", "VPN start failed: ${e.message ?: "error"}")
             stopSelf()
         }
     }
@@ -84,16 +101,19 @@ class TheOnlyVpnService : VpnService() {
     private fun stopVpnTunnel() {
         try {
             vpnInterface?.close()
-            vpnInterface = null
         } catch (_: Exception) {
         }
+        vpnInterface = null
         isRunning = false
         stateListener?.invoke("disconnected", "VpnService disconnected")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-        } else {
-            @Suppress("DEPRECATION")
-            stopForeground(true)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } else {
+                @Suppress("DEPRECATION")
+                stopForeground(true)
+            }
+        } catch (_: Exception) {
         }
         stopSelf()
     }
@@ -111,7 +131,7 @@ class TheOnlyVpnService : VpnService() {
                 NotificationManager.IMPORTANCE_LOW
             )
             val manager = getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(channel)
+            manager?.createNotificationChannel(channel)
         }
     }
 
@@ -133,7 +153,10 @@ class TheOnlyVpnService : VpnService() {
     }
 
     private fun updateNotification(text: String) {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.notify(NOTIF_ID, buildNotification(text))
+        try {
+            val manager = getSystemService(NotificationManager::class.java)
+            manager?.notify(NOTIF_ID, buildNotification(text))
+        } catch (_: Exception) {
+        }
     }
 }
