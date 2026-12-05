@@ -11,17 +11,13 @@ import android.os.ParcelFileDescriptor
 import androidx.core.app.NotificationCompat
 import com.theonlyvip.promax.MainActivity
 import io.nekohasekai.libbox.BoxService
-import io.nekohasekai.libbox.InterfaceUpdateListener
 import io.nekohasekai.libbox.Libbox
-import io.nekohasekai.libbox.LocalDNSTransport
-import io.nekohasekai.libbox.NetworkInterfaceIterator
 import io.nekohasekai.libbox.PlatformInterface
 import io.nekohasekai.libbox.SetupOptions
-import io.nekohasekai.libbox.StringIterator
 import io.nekohasekai.libbox.TunOptions
-import io.nekohasekai.libbox.WIFIState
+import java.lang.reflect.Proxy
 
-class TheOnlyVpnService : VpnService(), PlatformInterface {
+class TheOnlyVpnService : VpnService() {
 
     companion object {
         const val ACTION_CONNECT = "com.theonlyvip.promax.ACTION_CONNECT"
@@ -58,6 +54,79 @@ class TheOnlyVpnService : VpnService(), PlatformInterface {
         return START_NOT_STICKY
     }
 
+    private fun createPlatformProxy(): PlatformInterface {
+        val clazz = PlatformInterface::class.java
+        return Proxy.newProxyInstance(clazz.classLoader, arrayOf(clazz)) { _, method, args ->
+            when (method.name) {
+                "openTun" -> {
+                    val options = args?.firstOrNull() as? TunOptions
+                    openAndroidTun(options)
+                }
+                "autoDetectInterfaceControl" -> {
+                    val fd = (args?.firstOrNull() as? Number)?.toInt() ?: -1
+                    if (fd >= 0) protect(fd)
+                    Unit
+                }
+                "usePlatformAutoDetectInterfaceControl" -> true
+                "useProcFS" -> false
+                "underNetworkExtension" -> false
+                "includeAllNetworks" -> false
+                "findConnectionOwner" -> -1
+                "uidByPackageName" -> -1
+                "packageNameByUid" -> ""
+                else -> {
+                    when (method.returnType) {
+                        java.lang.Boolean.TYPE -> false
+                        java.lang.Integer.TYPE -> 0
+                        java.lang.Long.TYPE -> 0L
+                        String::class.java -> ""
+                        else -> null
+                    }
+                }
+            }
+        } as PlatformInterface
+    }
+
+    private fun openAndroidTun(options: TunOptions?): Int {
+        val mtuVal = try {
+            options?.mtu ?: 1400
+        } catch (_: Exception) {
+            1400
+        }
+
+        val builder = Builder()
+            .setSession("TheOnlyVIP Pro Max")
+            .setMtu(if (mtuVal > 0) mtuVal else 1400)
+
+        var addedAddress = false
+        try {
+            val inet4 = options?.inet4Address
+            while (inet4 != null && inet4.hasNext()) {
+                val prefix = inet4.next()
+                builder.addAddress(prefix.address(), prefix.prefix())
+                addedAddress = true
+            }
+        } catch (_: Exception) {
+        }
+
+        if (!addedAddress) {
+            builder.addAddress("172.19.0.1", 30)
+        }
+
+        builder.addRoute("0.0.0.0", 0)
+        builder.addDnsServer("1.1.1.1")
+        builder.addDnsServer("8.8.8.8")
+
+        try {
+            builder.addDisallowedApplication(packageName)
+        } catch (_: Exception) {
+        }
+
+        val pfd = builder.establish() ?: throw IllegalStateException("Failed to establish TUN")
+        vpnInterface = pfd
+        return pfd.fd
+    }
+
     private fun startRealVpn(configUri: String) {
         if (configUri.isBlank()) {
             stateListener?.invoke("disconnected", "Empty config URI")
@@ -77,14 +146,16 @@ class TheOnlyVpnService : VpnService(), PlatformInterface {
 
                 val baseDir = filesDir.absolutePath
                 val workDir = cacheDir.absolutePath
-                Libbox.setup(SetupOptions().apply {
+                val opts = SetupOptions().apply {
                     basePath = baseDir
                     workingPath = workDir
                     tempPath = workDir
-                })
+                }
+                Libbox.setup(opts)
 
                 val jsonConfig = SingBoxConfigBuilder.buildConfigFromUri(configUri)
-                val service = Libbox.newService(jsonConfig, this)
+                val platformProxy = createPlatformProxy()
+                val service = Libbox.newService(jsonConfig, platformProxy)
                 service.start()
                 boxService = service
 
@@ -100,60 +171,6 @@ class TheOnlyVpnService : VpnService(), PlatformInterface {
             }
         }.start()
     }
-
-    override fun openTun(options: TunOptions): Int {
-        val builder = Builder()
-            .setSession("TheOnlyVIP Pro Max")
-            .setMtu(options.mtu)
-
-        val inet4 = options.inet4Address
-        while (inet4.hasNext()) {
-            val prefix = inet4.next()
-            builder.addAddress(prefix.address(), prefix.prefix())
-        }
-
-        builder.addRoute("0.0.0.0", 0)
-        builder.addDnsServer("1.1.1.1")
-        builder.addDnsServer("8.8.8.8")
-
-        try {
-            builder.addDisallowedApplication(packageName)
-        } catch (_: Exception) {
-        }
-
-        val pfd = builder.establish() ?: throw IllegalStateException("Failed to establish TUN")
-        vpnInterface = pfd
-        return pfd.fd
-    }
-
-    override fun autoDetectInterfaceControl(fd: Int) {
-        protect(fd)
-    }
-
-    override fun usePlatformAutoDetectInterfaceControl(): Boolean = true
-    override fun useProcFS(): Boolean = false
-
-    override fun findConnectionOwner(
-        ipProtocol: Int,
-        sourceAddress: String,
-        sourcePort: Int,
-        destinationAddress: String,
-        destinationPort: Int
-    ): Int = -1
-
-    override fun packageNameByUid(uid: Int): String = ""
-    override fun uidByPackageName(packageName: String): Int = -1
-    override fun startDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {}
-    override fun closeDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {}
-    override fun getInterfaces(): NetworkInterfaceIterator? = null
-    override fun underNetworkExtension(): Boolean = false
-    override fun includeAllNetworks(): Boolean = false
-    override fun readWIFIState(): WIFIState? = null
-    override fun clearDNSCache() {}
-    override fun sendNotification(notification: io.nekohasekai.libbox.Notification) {}
-    override fun writeLog(message: String) {}
-    override fun localDNSTransport(): LocalDNSTransport? = null
-    override fun systemCertificates(): StringIterator? = null
 
     private fun stopBoxOnly() {
         try {
