@@ -10,8 +10,14 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.core.app.NotificationCompat
 import com.theonlyvip.promax.MainActivity
+import io.nekohasekai.libbox.BoxService
+import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.PlatformInterface
+import io.nekohasekai.libbox.SetupOptions
+import io.nekohasekai.libbox.StringIterator
+import io.nekohasekai.libbox.TunOptions
 
-class TheOnlyVpnService : VpnService() {
+class TheOnlyVpnService : VpnService(), PlatformInterface {
 
     companion object {
         const val ACTION_CONNECT = "com.theonlyvip.promax.ACTION_CONNECT"
@@ -27,16 +33,17 @@ class TheOnlyVpnService : VpnService() {
     }
 
     private var vpnInterface: ParcelFileDescriptor? = null
+    private var boxService: BoxService? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         try {
             when (intent?.action) {
                 ACTION_CONNECT -> {
                     val uri = intent.getStringExtra(EXTRA_CONFIG_URI).orEmpty()
-                    startVpnTunnel(uri)
+                    startRealVpn(uri)
                 }
                 ACTION_DISCONNECT -> {
-                    stopVpnTunnel()
+                    stopRealVpn()
                 }
             }
         } catch (e: Exception) {
@@ -47,66 +54,121 @@ class TheOnlyVpnService : VpnService() {
         return START_NOT_STICKY
     }
 
-    private fun startVpnTunnel(configUri: String) {
+    private fun startRealVpn(configUri: String) {
         if (configUri.isBlank()) {
             stateListener?.invoke("disconnected", "Empty config URI")
             return
         }
 
-        stateListener?.invoke("connecting", "Starting VpnService tunnel...")
+        stateListener?.invoke("connecting", "Initializing sing-box core...")
         try {
             createNotificationChannel()
             startForeground(NOTIF_ID, buildNotification("Connecting VPN..."))
         } catch (_: Exception) {
         }
 
-        try {
-            if (vpnInterface == null) {
-                val builder = Builder()
-                    .setSession("TheOnlyVIP Pro Max")
-                    .addAddress("10.66.0.2", 32)
-                    .addRoute("0.0.0.0", 0)
-                    .addDnsServer("1.1.1.1")
-                    .addDnsServer("8.8.8.8")
-                    .setMtu(1400)
+        Thread {
+            try {
+                stopBoxOnly()
 
-                try {
-                    builder.addDisallowedApplication(packageName)
-                } catch (_: Exception) {
-                }
+                val baseDir = filesDir.absolutePath
+                val workDir = cacheDir.absolutePath
+                Libbox.setup(SetupOptions().apply {
+                    basePath = baseDir
+                    workingPath = workDir
+                    tempPath = workDir
+                })
 
-                vpnInterface = builder.establish()
-            }
+                val jsonConfig = SingBoxConfigBuilder.buildConfigFromUri(configUri)
+                val service = Libbox.newService(jsonConfig, this)
+                service.start()
+                boxService = service
 
-            val pfd = vpnInterface
-            if (pfd != null) {
-                // ប្រសិនបើអ្នកដាក់ libbox.aar ក្នុង app/libs/ ហើយភ្ជាប់ sing-box core
-                // នោះ pfd.fd នឹងត្រូវបានបញ្ជូនទៅឱ្យ sing-box boxService ដើម្បីបញ្ជូន traffic ពិត
                 isRunning = true
                 updateNotification("Connected (TheOnlyVIP Protected)")
-                stateListener?.invoke("connected", "TUN ready for URI: ${configUri.take(28)}...")
-            } else {
+                stateListener?.invoke("connected", "Connected with real sing-box core!")
+            } catch (e: Exception) {
                 isRunning = false
-                stateListener?.invoke("disconnected", "Unable to establish TUN interface")
+                stopBoxOnly()
+                closeTun()
+                stateListener?.invoke("disconnected", "VPN error: ${e.message ?: "failed"}")
                 stopSelf()
             }
-        } catch (e: SecurityException) {
-            isRunning = false
-            stateListener?.invoke("disconnected", "VPN permission required: ${e.message ?: "denied"}")
-            stopSelf()
-        } catch (e: Exception) {
-            isRunning = false
-            stateListener?.invoke("disconnected", "VPN start failed: ${e.message ?: "error"}")
-            stopSelf()
-        }
+        }.start()
     }
 
-    private fun stopVpnTunnel() {
+    override fun openTun(options: TunOptions): Int {
+        val builder = Builder()
+            .setSession("TheOnlyVIP Pro Max")
+            .setMtu(options.mtu)
+
+        val inet4 = options.inet4Address
+        while (inet4.hasNext()) {
+            val prefix = inet4.next()
+            builder.addAddress(prefix.address(), prefix.prefix())
+        }
+
+        builder.addRoute("0.0.0.0", 0)
+        builder.addDnsServer("1.1.1.1")
+        builder.addDnsServer("8.8.8.8")
+
+        try {
+            builder.addDisallowedApplication(packageName)
+        } catch (_: Exception) {
+        }
+
+        val pfd = builder.establish() ?: throw IllegalStateException("Failed to establish TUN")
+        vpnInterface = pfd
+        return pfd.fd
+    }
+
+    override fun autoDetectInterfaceControl(fd: Int) {
+        protect(fd)
+    }
+
+    override fun usePlatformAutoDetectInterfaceControl(): Boolean = true
+    override fun useProcFS(): Boolean = false
+    override fun findConnectionOwner(
+        ipProtocol: Int,
+        sourceAddress: String?,
+        sourcePort: Int,
+        destinationAddress: String?,
+        destinationPort: Int
+    ): Int = -1
+
+    override fun packageNameByUid(uid: Int): String = ""
+    override fun uidByPackageName(packageName: String?): Int = -1
+    override fun startDefaultInterfaceMonitor(listener: io.nekohasekai.libbox.InterfaceUpdateListener?) {}
+    override fun closeDefaultInterfaceMonitor(listener: io.nekohasekai.libbox.InterfaceUpdateListener?) {}
+    override fun getInterfaces(): io.nekohasekai.libbox.NetworkInterfaceIterator? = null
+    override fun underNetworkExtension(): Boolean = false
+    override fun includeAllNetworks(): Boolean = false
+    override fun readWIFIState(): io.nekohasekai.libbox.WIFIState? = null
+    override fun clearDNSCache() {}
+    override fun sendNotification(notification: io.nekohasekai.libbox.Notification?) {}
+    override fun writeLog(message: String?) {}
+    override fun localDNSTransport(): io.nekohasekai.libbox.LocalDNSTransport? = null
+    override fun systemCertificates(): StringIterator? = null
+
+    private fun stopBoxOnly() {
+        try {
+            boxService?.close()
+        } catch (_: Exception) {
+        }
+        boxService = null
+    }
+
+    private fun closeTun() {
         try {
             vpnInterface?.close()
         } catch (_: Exception) {
         }
         vpnInterface = null
+    }
+
+    private fun stopRealVpn() {
+        stopBoxOnly()
+        closeTun()
         isRunning = false
         stateListener?.invoke("disconnected", "VpnService disconnected")
         try {
@@ -122,7 +184,7 @@ class TheOnlyVpnService : VpnService() {
     }
 
     override fun onDestroy() {
-        stopVpnTunnel()
+        stopRealVpn()
         super.onDestroy()
     }
 
